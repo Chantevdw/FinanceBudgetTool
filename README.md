@@ -51,17 +51,5 @@ The **code** syncs through this git repo; the **data** syncs through a backup fi
 | File | What it is |
 |------|------------|
 | `index.html` | The app. Open this (or the Pages link). |
-| `car-flips.html` | Car auction flip tracker: costs, profit per car, and a max-bid calculator. |
 | `sample-statement.csv` | A fake statement to test the importer. |
 | `budgetbru-teardown.md` | Technical teardown of budgetbru.life that inspired this. |
-
-## Car flip tracker
-
-Open **`car-flips.html`** (or `https://chantevdw.github.io/FinanceBudgetTool/car-flips.html`
-once Pages is on). It tracks each auction car from *Watching* to *Sold*:
-hammer price, buyer's commission/admin/VAT, repairs and paperwork, sale price,
-profit, return and days to sell. Mark a car **Personal** (e.g. a car for family)
-to track it without counting it in flip profits. The **Bid calculator** works out
-the highest hammer bid that still leaves your target profit after fees, costs and
-a risk buffer. Data stays in the browser; back up from **Settings**
-(`car-flips-backup-*.json` files are git-ignored).
