@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a68">
+<meta name="robots" content="noindex, nofollow">
+<title>Car Flips — Auction Tracker</title>
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#fff; --surface-2:#f4f6f9; --ink:#182029; --ink-soft:#4a5563;
+    --ink-faint:#7a8694; --line:#e0e5ea; --line-strong:#cdd4dc;
+    --accent:#1f7a68; --accent-soft:#e4f1ee; --accent-ink:#155e50;
+    --in:#1f8a5b; --in-soft:#e2f1ea; --out:#b8503f; --out-soft:#f7e7e3; --warn:#b07d1c; --warn-soft:#f6eedb;
+    --radius:12px; --shadow:0 1px 2px rgba(24,32,41,.05),0 8px 26px rgba(24,32,41,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f141a; --surface:#171d25; --surface-2:#1c232c; --ink:#e6ebf0; --ink-soft:#aeb8c4;
+      --ink-faint:#78838f; --line:#28313b; --line-strong:#3a4552;
+      --accent:#4fc0a8; --accent-soft:#132a26; --accent-ink:#6fd0ba;
+      --in:#5cbd8a; --in-soft:#13291f; --out:#e08874; --out-soft:#2c1a16; --warn:#d8a24a; --warn-soft:#2b2414;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,"Segoe UI",system-ui,Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:40px}
+  .amt{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-variant-numeric:tabular-nums}
+  h1,h2,h3{margin:0;letter-spacing:-.01em}
+  h2{font-size:18px;margin-bottom:12px}
+  button{font-family:inherit;font-size:15px;cursor:pointer;border-radius:9px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);padding:10px 14px;min-height:44px}
+  button:hover{background:var(--surface-2)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.danger{color:var(--out);border-color:var(--out-soft)}
+  button.small{min-height:auto;padding:6px 10px;font-size:13px}
+  input,select,textarea{font-family:inherit;font-size:16px;padding:10px 11px;min-height:44px;border-radius:9px;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);width:100%}
+  textarea{min-height:70px;resize:vertical}
+  input[type=checkbox]{width:auto;min-height:auto}
+  label{font-size:13px;color:var(--ink-soft);display:block}
+  label > input, label > select, label > textarea{margin-top:4px}
+  header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .hd{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .brand{font-weight:800;font-size:17px;display:flex;align-items:center;gap:9px}
+  .brand .dot{width:11px;height:11px;border-radius:3px;background:var(--accent);transform:rotate(45deg)}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{border:none;background:transparent;color:var(--ink-soft);font-weight:600;min-height:38px;padding:8px 12px}
+  nav button.active{background:var(--accent-soft);color:var(--accent-ink)}
+  main{max-width:1080px;margin:0 auto;padding:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .stat{background:var(--surface-2);border-radius:10px;padding:12px}
+  .stat .k{font-size:12px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.04em}
+  .stat .v{font-size:22px;font-weight:700;margin-top:2px}
+  .pos{color:var(--in)} .neg{color:var(--out)} .muted{color:var(--ink-faint)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .spacer{flex:1}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  td.r,th.r{text-align:right}
+  td.amt{white-space:nowrap}
+  tr.click{cursor:pointer} tr.click:hover{background:var(--surface-2)}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-soft);white-space:nowrap}
+  .pill.Watching{background:var(--surface-2)}
+  .pill.Bought,.pill.Fixing{background:var(--warn-soft);color:var(--warn)}
+  .pill.Listed{background:var(--accent-soft);color:var(--accent-ink)}
+  .pill.Sold{background:var(--in-soft);color:var(--in)}
+  .pill.Lost,.pill.Passed{background:var(--out-soft);color:var(--out)}
+  .pill.personal{background:transparent;border:1px solid var(--line-strong)}
+  .hidden{display:none !important}
+  .note{font-size:13px;color:var(--ink-soft)}
+  .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}
+  .okbox{background:var(--in-soft);color:var(--in);border-radius:10px;padding:10px 12px;font-size:14px}
+  .badbox{background:var(--out-soft);color:var(--out);border-radius:10px;padding:10px 12px;font-size:14px}
+  .costline{display:grid;grid-template-columns:1fr 130px 140px auto;gap:6px;margin-bottom:6px}
+  @media (max-width:560px){ .costline{grid-template-columns:1fr 1fr} }
+  .big{font-size:28px;font-weight:800}
+  .filters select{width:auto}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="brand"><span class="dot"></span>Car Flips</div>
+  <nav id="nav">
+    <button data-tab="dash" class="active">Dashboard</button>
+    <button data-tab="cars">Cars</button>
+    <button data-tab="calc">Bid calculator</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</div></header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="tab-dash">
+    <div class="card">
+      <h2>Flip results</h2>
+      <div class="grid g4" id="stats"></div>
+      <p class="note" style="margin-bottom:0">Only cars marked <b>Flip</b> count here. Personal cars (e.g. Mom's car) are tracked but left out of profit stats.</p>
+    </div>
+    <div class="card">
+      <h2>In progress</h2>
+      <div class="scroll"><table id="activeTable"></table></div>
+    </div>
+    <div class="card">
+      <h2>Lessons from sold cars</h2>
+      <div class="scroll"><table id="soldTable"></table></div>
+    </div>
+  </section>
+
+  <!-- CARS -->
+  <section id="tab-cars" class="hidden">
+    <div class="card" id="listCard">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="margin:0">All cars</h2><span class="spacer"></span>
+        <span class="filters row">
+          <select id="fStatus"><option value="">All statuses</option></select>
+          <select id="fPurpose"><option value="">Flip + personal</option><option value="flip">Flips only</option><option value="personal">Personal only</option></select>
+        </span>
+        <button class="primary" id="addCar">+ Add car</button>
+      </div>
+      <div class="scroll"><table id="carTable"></table></div>
+    </div>
+
+    <div class="card hidden" id="editCard">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="margin:0" id="editTitle">Car</h2><span class="spacer"></span>
+        <button id="cancelEdit">Back</button>
+      </div>
+      <form id="carForm" autocomplete="off">
+        <h3 style="font-size:15px;margin:4px 0 8px">The car</h3>
+        <div class="grid g2">
+          <label>Year <input name="year" type="number" inputmode="numeric" placeholder="2015"></label>
+          <label>Make &amp; model <input name="model" type="text" placeholder="Toyota Etios 1.5 Sprint" required></label>
+          <label>Mileage (km) <input name="km" type="number" inputmode="numeric"></label>
+          <label>Gearbox <select name="gearbox"><option>Manual</option><option>Automatic</option></select></label>
+          <label>Code <select name="code"><option>Code 2</option><option>Code 3</option><option>Code 4</option><option>Unknown</option></select></label>
+          <label>Purpose <select name="purpose"><option value="flip">Flip (count profit)</option><option value="personal">Personal (e.g. Mom's car)</option></select></label>
+        </div>
+
+        <h3 style="font-size:15px;margin:16px 0 8px">Auction</h3>
+        <div class="grid g2">
+          <label>Status <select name="status"></select></label>
+          <label>Auction house <input name="auction" type="text" list="auctionList" placeholder="GoBid"></label>
+          <label>Lot / item number <input name="lot" type="text" placeholder="LXVMVWEJ"></label>
+          <label>Listing link <input name="link" type="text" placeholder="https://…"></label>
+          <label>Source <select name="source"><option>Bank repo</option><option>Fleet</option><option>Dealer / trade-in</option><option>Deceased estate</option><option>Insurance / salvage</option><option>Unknown</option></select></label>
+          <label>Viewed or had report? <select name="inspected"><option value="no">No — blind buy</option><option value="viewed">Viewed in person</option><option value="report">Condition / DEKRA report</option></select></label>
+          <label>Estimated retail value (R) <input name="retail" type="number" inputmode="decimal"></label>
+          <label>My max bid (R) <input name="maxBid" type="number" inputmode="decimal"></label>
+        </div>
+
+        <h3 style="font-size:15px;margin:16px 0 8px">Purchase</h3>
+        <div class="grid g2">
+          <label>Date bought <input name="buyDate" type="date"></label>
+          <label>Hammer price (R) <input name="hammer" type="number" inputmode="decimal"></label>
+          <label>Buyer's commission (%) <input name="commPct" type="number" inputmode="decimal" step="0.1"></label>
+          <label>Admin / doc fee (R) <input name="adminFee" type="number" inputmode="decimal"></label>
+          <label><input name="vatOnComm" type="checkbox"> Add 15% VAT on commission &amp; admin</label>
+          <label><input name="vatOnHammer" type="checkbox"> Add 15% VAT on hammer price</label>
+        </div>
+
+        <h3 style="font-size:15px;margin:16px 0 8px">Costs after buying</h3>
+        <div id="costLines"></div>
+        <button type="button" class="small" id="addCost">+ Add cost</button>
+
+        <h3 style="font-size:15px;margin:16px 0 8px">Sale</h3>
+        <div class="grid g2">
+          <label>Asking price (R) <input name="asking" type="number" inputmode="decimal"></label>
+          <label>Date listed for sale <input name="listDate" type="date"></label>
+          <label>Sold for (R) <input name="salePrice" type="number" inputmode="decimal"></label>
+          <label>Date sold <input name="saleDate" type="date"></label>
+        </div>
+        <label style="margin-top:12px">Notes / lessons <textarea name="notes" placeholder="What went wrong / right? Would you buy this model again?"></textarea></label>
+
+        <div class="card" style="margin:16px 0 0;background:var(--surface-2);box-shadow:none" id="liveSummary"></div>
+
+        <div class="row" style="margin-top:14px">
+          <button type="submit" class="primary">Save car</button>
+          <button type="button" id="dupCar">Duplicate</button>
+          <span class="spacer"></span>
+          <button type="button" class="danger" id="delCar">Delete</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- CALCULATOR -->
+  <section id="tab-calc" class="hidden">
+    <div class="card">
+      <h2>What's my maximum bid?</h2>
+      <p class="note">Works backwards from what you can sell it for, so the profit you want is still there after fees and repairs.</p>
+      <div class="grid g2" id="calcForm">
+        <label>Realistic selling price (R) <input id="cSale" type="number" inputmode="decimal" placeholder="92000"></label>
+        <label>Profit I want (R) <input id="cProfit" type="number" inputmode="decimal"></label>
+        <label>Buyer's commission (%) <input id="cComm" type="number" inputmode="decimal" step="0.1"></label>
+        <label>Admin / doc fee (R) <input id="cAdmin" type="number" inputmode="decimal"></label>
+        <label>Transfer, roadworthy, licence (R) <input id="cPaper" type="number" inputmode="decimal"></label>
+        <label>Expected repairs / valet / tyres (R) <input id="cRepairs" type="number" inputmode="decimal"></label>
+        <label>Risk buffer (R) <input id="cBuffer" type="number" inputmode="decimal"></label>
+        <label>Estimated retail value (R, optional) <input id="cRetail" type="number" inputmode="decimal"></label>
+        <label><input id="cVatComm" type="checkbox"> 15% VAT on commission &amp; admin</label>
+        <label><input id="cVatHammer" type="checkbox"> 15% VAT on hammer price</label>
+      </div>
+      <div style="margin-top:16px" id="calcOut"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>Defaults for new cars</h2>
+      <p class="note">Check each auction house's terms — fees differ. These just pre-fill new cars and the calculator.</p>
+      <div class="grid g2">
+        <label>Buyer's commission (%) <input id="sComm" type="number" step="0.1"></label>
+        <label>Admin / doc fee (R) <input id="sAdmin" type="number"></label>
+        <label>Transfer, roadworthy, licence (R) <input id="sPaper" type="number"></label>
+        <label>Target profit per flip (R) <input id="sProfit" type="number"></label>
+        <label>Risk buffer per car (R) <input id="sBuffer" type="number"></label>
+        <label><input id="sVatComm" type="checkbox"> VAT on commission &amp; admin by default</label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="saveSettings">Save defaults</button><span id="savedMsg" class="note"></span></div>
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="note">Everything is stored only in this browser. Download a backup now and then, and use it to move data to another device.</p>
+      <div class="row">
+        <button id="backup">Download backup</button>
+        <label class="row" style="gap:6px"><button type="button" id="restoreBtn">Restore from backup</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></label>
+        <button id="exportCsv">Export to spreadsheet (CSV)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Start fresh</h2>
+      <div class="row"><button id="loadExample">Add example cars</button><button class="danger" id="wipe">Delete all data</button></div>
+    </div>
+  </section>
+</main>
+
+<datalist id="auctionList">
+  <option value="GoBid"><option value="Aucor"><option value="Michael James"><option value="MFC (Nedbank) repo">
+  <option value="BMW Financial Services repo"><option value="Absa trade centre"><option value="WeBuyCars"><option value="Private sale">
+</datalist>
+
+<script>
+(() => {
+  const KEY = 'car-flips-v1';
+  const STATUSES = ['Watching','Bought','Fixing','Listed','Sold','Lost','Passed'];
+  const COST_TYPES = ['Repairs','Service','Tyres','Valet / detailing','Transfer & registration','Roadworthy','Licence','Towing / transport','Storage','Advertising','Other'];
+  const VAT = 0.15;
+  const DEFAULTS = { commPct:10, adminFee:3000, paperwork:3000, targetProfit:12000, buffer:8000, vatOnComm:true };
+
+  let S = load();
+  let editingId = null;
+
+  function load(){
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.cars)) return { cars:s.cars, settings:{...DEFAULTS, ...(s.settings||{})} }; } catch(e){}
+    return { cars:[], settings:{...DEFAULTS} };
+  }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+  const $ = s => document.querySelector(s);
+  const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+  const has = v => v !== '' && v != null && isFinite(parseFloat(v));
+  const R = n => (n < 0 ? '−R ' : 'R ') + Math.round(Math.abs(n)).toLocaleString('en-ZA').replace(/,/g,' ');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  const days = (a,b) => (a && b) ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5)) : null;
+  const today = () => new Date().toISOString().slice(0,10);
+  const sign = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+
+  /* ---------- money maths ---------- */
+  function calc(c){
+    const hammer = num(c.hammer);
+    const comm = hammer * num(c.commPct) / 100;
+    const admin = hammer > 0 ? num(c.adminFee) : 0;
+    const vat = (c.vatOnComm ? (comm + admin) * VAT : 0) + (c.vatOnHammer ? hammer * VAT : 0);
+    const buyFees = comm + admin + vat;
+    const costs = (c.costs||[]).reduce((t,x) => t + num(x.amount), 0);
+    const allIn = hammer + buyFees + costs;
+    const sold = c.status === 'Sold' && has(c.salePrice);
+    const profit = sold ? num(c.salePrice) - allIn : null;
+    const roi = sold && allIn > 0 ? profit / allIn * 100 : null;
+    const pctRetail = has(c.retail) && num(c.retail) > 0 && hammer > 0 ? (hammer + buyFees) / num(c.retail) * 100 : null;
+    const expectedProfit = has(c.asking) ? num(c.asking) - allIn : (has(c.retail) ? num(c.retail) * 0.95 - allIn : null);
+    const held = days(c.buyDate, sold ? c.saleDate : (c.buyDate ? today() : null));
+    const toSell = days(c.listDate, c.saleDate);
+    return { hammer, comm, admin, vat, buyFees, costs, allIn, sold, profit, roi, pctRetail, expectedProfit, held, toSell };
+  }
+  const owned = c => ['Bought','Fixing','Listed','Sold'].includes(c.status);
+
+  /* ---------- tabs ---------- */
+  $('#nav').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    showTab(t.dataset.tab);
+  });
+  function showTab(tab){
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + tab));
+    if (tab === 'dash') renderDash();
+    if (tab === 'cars') { closeEdit(); renderCars(); }
+    if (tab === 'calc') initCalc();
+    if (tab === 'settings') renderSettings();
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- dashboard ---------- */
+  function renderDash(){
+    const flips = S.cars.filter(c => c.purpose !== 'personal');
+    const sold = flips.filter(c => calc(c).sold);
+    const active = flips.filter(c => ['Bought','Fixing','Listed'].includes(c.status));
+    const totalProfit = sold.reduce((t,c) => t + calc(c).profit, 0);
+    const avgProfit = sold.length ? totalProfit / sold.length : 0;
+    const winners = sold.filter(c => calc(c).profit > 0).length;
+    const tied = active.reduce((t,c) => t + calc(c).allIn, 0);
+    const daysList = sold.map(c => calc(c).held).filter(d => d != null);
+    const avgDays = daysList.length ? daysList.reduce((a,b)=>a+b,0) / daysList.length : null;
+    const roiList = sold.map(c => calc(c).roi).filter(r => r != null);
+    const avgRoi = roiList.length ? roiList.reduce((a,b)=>a+b,0) / roiList.length : null;
+    const bidsWon = flips.filter(owned).length, bidsLost = flips.filter(c => c.status === 'Lost').length;
+
+    const stat = (k, v, cls='') => `<div class="stat"><div class="k">${k}</div><div class="v amt ${cls}">${v}</div></div>`;
+    $('#stats').innerHTML =
+      stat('Total profit', R(totalProfit), sign(totalProfit)) +
+      stat('Cars sold', sold.length) +
+      stat('Avg profit / car', sold.length ? R(avgProfit) : '—', sign(avgProfit)) +
+      stat('Avg return', avgRoi != null ? avgRoi.toFixed(1) + '%' : '—', sign(avgRoi||0)) +
+      stat('Avg days bought → sold', avgDays != null ? Math.round(avgDays) : '—') +
+      stat('Winners', sold.length ? `${winners}/${sold.length}` : '—') +
+      stat('Money tied up now', R(tied)) +
+      stat('Auctions won / lost', `${bidsWon} / ${bidsLost}`);
+
+    const act = S.cars.filter(c => ['Watching','Bought','Fixing','Listed'].includes(c.status));
+    $('#activeTable').innerHTML = act.length ? `<thead><tr><th>Car</th><th>Status</th><th class="r">Spent so far</th><th class="r">Expected profit</th><th class="r">Days held</th></tr></thead><tbody>` +
+      act.map(c => { const k = calc(c);
+        const exp = c.purpose === 'personal' ? '<span class="muted">personal</span>' : (k.expectedProfit != null && k.hammer ? `<span class="${sign(k.expectedProfit)}">${R(k.expectedProfit)}</span>` : '—');
+        return `<tr class="click" data-id="${c.id}"><td>${carName(c)}</td><td>${pill(c)}</td><td class="r amt">${k.allIn ? R(k.allIn) : '—'}</td><td class="r amt">${exp}</td><td class="r amt">${k.held ?? '—'}</td></tr>`; }).join('') + '</tbody>'
+      : '<tr><td class="muted">Nothing in progress. Add a car you\'re watching on the Cars tab.</td></tr>';
+
+    const s2 = [...sold].sort((a,b) => (b.saleDate||'').localeCompare(a.saleDate||''));
+    $('#soldTable').innerHTML = s2.length ? `<thead><tr><th>Car</th><th class="r">All-in</th><th class="r">Sold</th><th class="r">Profit</th><th class="r">Days</th><th>Notes</th></tr></thead><tbody>` +
+      s2.map(c => { const k = calc(c);
+        return `<tr class="click" data-id="${c.id}"><td>${carName(c)}</td><td class="r amt">${R(k.allIn)}</td><td class="r amt">${R(num(c.salePrice))}</td><td class="r amt ${sign(k.profit)}">${R(k.profit)}</td><td class="r amt">${k.held ?? '—'}</td><td class="note">${esc(c.notes||'')}</td></tr>`; }).join('') + '</tbody>'
+      : '<tr><td class="muted">No flips sold yet.</td></tr>';
+  }
+  document.addEventListener('click', e => {
+    const tr = e.target.closest('tr.click'); if (!tr) return;
+    showTab('cars'); openEdit(tr.dataset.id);
+  });
+
+  const carName = c => `<b>${esc([c.year, c.model].filter(Boolean).join(' ') || 'Unnamed car')}</b>` +
+    `<div class="note">${esc([c.km ? Number(c.km).toLocaleString('en-ZA').replace(/,/g,' ') + ' km' : '', c.gearbox, c.auction].filter(Boolean).join(' · '))}</div>`;
+  const pill = c => `<span class="pill ${esc(c.status)}">${esc(c.status)}</span>` + (c.purpose === 'personal' ? ' <span class="pill personal">personal</span>' : '');
+
+  /* ---------- car list ---------- */
+  $('#fStatus').innerHTML += STATUSES.map(s => `<option>${s}</option>`).join('');
+  $('#fStatus').onchange = $('#fPurpose').onchange = renderCars;
+  function renderCars(){
+    const fs = $('#fStatus').value, fp = $('#fPurpose').value;
+    const list = S.cars.filter(c => (!fs || c.status === fs) && (!fp || (c.purpose||'flip') === fp))
+      .sort((a,b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || (b.updated||'').localeCompare(a.updated||''));
+    $('#carTable').innerHTML = list.length ? `<thead><tr><th>Car</th><th>Status</th><th class="r">Hammer</th><th class="r">All-in</th><th class="r">% of retail</th><th class="r">Profit</th></tr></thead><tbody>` +
+      list.map(c => { const k = calc(c);
+        return `<tr class="click" data-id="${c.id}"><td>${carName(c)}</td><td>${pill(c)}</td>
+        <td class="r amt">${k.hammer ? R(k.hammer) : (has(c.maxBid) ? '<span class="muted">max ' + R(num(c.maxBid)) + '</span>' : '—')}</td>
+        <td class="r amt">${k.allIn ? R(k.allIn) : '—'}</td>
+        <td class="r amt ${k.pctRetail != null ? (k.pctRetail <= 65 ? 'pos' : k.pctRetail <= 75 ? '' : 'neg') : ''}">${k.pctRetail != null ? k.pctRetail.toFixed(0) + '%' : '—'}</td>
+        <td class="r amt ${sign(k.profit||0)}">${k.profit != null ? R(k.profit) : '—'}</td></tr>`; }).join('') + '</tbody>'
+      : '<tr><td class="muted">No cars yet. Tap “+ Add car”.</td></tr>';
+  }
+
+  /* ---------- edit form ---------- */
+  const form = $('#carForm');
+  form.status.innerHTML = STATUSES.map(s => `<option>${s}</option>`).join('');
+  $('#addCar').onclick = () => openEdit(null);
+  $('#cancelEdit').onclick = () => { closeEdit(); renderCars(); };
+
+  function blankCar(){
+    const st = S.settings;
+    return { id:uid(), status:'Watching', purpose:'flip', gearbox:'Manual', code:'Code 2', source:'Unknown', inspected:'no',
+      commPct:st.commPct, adminFee:st.adminFee, vatOnComm:st.vatOnComm, vatOnHammer:false,
+      costs:[{type:'Transfer & registration', amount:st.paperwork, note:'Transfer, roadworthy, licence (estimate)'}] };
+  }
+  function openEdit(id){
+    const c = id ? S.cars.find(x => x.id === id) : blankCar();
+    if (!c) return;
+    editingId = id;
+    $('#listCard').classList.add('hidden'); $('#editCard').classList.remove('hidden');
+    $('#editTitle').textContent = id ? 'Edit car' : 'Add car';
+    $('#delCar').classList.toggle('hidden', !id); $('#dupCar').classList.toggle('hidden', !id);
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      if (el.type === 'checkbox') el.checked = !!c[el.name];
+      else el.value = c[el.name] ?? '';
+    }
+    form.dataset.id = c.id;
+    renderCostLines(c.costs || []);
+    liveSummary();
+    window.scrollTo(0,0);
+  }
+  function closeEdit(){ editingId = null; $('#editCard').classList.add('hidden'); $('#listCard').classList.remove('hidden'); }
+
+  function renderCostLines(costs){
+    $('#costLines').innerHTML = costs.map(x => costLine(x)).join('') || '<p class="note" id="noCosts">No costs yet.</p>';
+  }
+  function costLine(x = {}){
+    return `<div class="costline">
+      <select data-k="type">${COST_TYPES.map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <input data-k="amount" type="number" inputmode="decimal" placeholder="Amount" value="${esc(x.amount ?? '')}">
+      <input data-k="note" type="text" placeholder="Note" value="${esc(x.note ?? '')}">
+      <button type="button" class="small danger" data-del>✕</button></div>`;
+  }
+  $('#addCost').onclick = () => { const n = $('#noCosts'); if (n) n.remove(); $('#costLines').insertAdjacentHTML('beforeend', costLine()); liveSummary(); };
+  $('#costLines').addEventListener('click', e => { if (e.target.matches('[data-del]')) { e.target.closest('.costline').remove(); liveSummary(); } });
+  form.addEventListener('input', liveSummary);
+  form.addEventListener('change', liveSummary);
+
+  function readForm(){
+    const c = { id: form.dataset.id };
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      c[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim();
+    }
+    c.costs = [...document.querySelectorAll('#costLines .costline')].map(r => ({
+      type: r.querySelector('[data-k=type]').value, amount: r.querySelector('[data-k=amount]').value, note: r.querySelector('[data-k=note]').value.trim()
+    })).filter(x => has(x.amount) || x.note);
+    return c;
+  }
+
+  function liveSummary(){
+    const c = readForm(), k = calc(c);
+    const lines = [];
+    lines.push(`<div class="grid g4">
+      <div class="stat"><div class="k">Buying fees</div><div class="v amt">${R(k.buyFees)}</div></div>
+      <div class="stat"><div class="k">Other costs</div><div class="v amt">${R(k.costs)}</div></div>
+      <div class="stat"><div class="k">All-in cost</div><div class="v amt">${R(k.allIn)}</div></div>
+      <div class="stat"><div class="k">${k.sold ? 'Profit' : 'Expected profit'}</div><div class="v amt ${sign(k.sold ? k.profit : (k.expectedProfit||0))}">${k.sold ? R(k.profit) : (k.expectedProfit != null && k.hammer ? R(k.expectedProfit) : '—')}</div></div>
+    </div>`);
+    const flags = [];
+    if (k.pctRetail != null) {
+      const p = k.pctRetail.toFixed(0);
+      flags.push(k.pctRetail <= 65 ? `<div class="okbox">Bought at ${p}% of retail (incl. fees) — good buying price.</div>`
+        : k.pctRetail <= 75 ? `<div class="warnbox">Bought at ${p}% of retail (incl. fees) — thin margin once repairs come in.</div>`
+        : `<div class="badbox">Bought at ${p}% of retail (incl. fees) — hard to make money on this.</div>`);
+    }
+    if (has(c.maxBid) && k.hammer > num(c.maxBid)) flags.push(`<div class="badbox">Hammer price is ${R(k.hammer - num(c.maxBid))} over your max bid.</div>`);
+    if (c.purpose !== 'personal') {
+      if (c.code === 'Code 3' || c.code === 'Code 4') flags.push(`<div class="badbox">${esc(c.code)}: rebuilt/scrap. Harder to register, insure and resell.</div>`);
+      if (c.inspected === 'no' && !k.hammer) flags.push(`<div class="warnbox">Blind buy — keep your max bid low and add a bigger risk buffer.</div>`);
+    }
+    if (k.sold && k.toSell != null) flags.push(`<div class="note">Took ${k.toSell} days to sell after listing; ${k.held ?? '?'} days owned.</div>`);
+    if (k.sold && k.roi != null) flags.push(`<div class="note">Return on money spent: <b>${k.roi.toFixed(1)}%</b>.</div>`);
+    $('#liveSummary').innerHTML = lines.join('') + (flags.length ? '<div class="grid" style="margin-top:10px">' + flags.join('') + '</div>' : '');
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const c = readForm(); c.updated = new Date().toISOString();
+    if (c.status === 'Sold' && !has(c.salePrice)) { alert('Add the "Sold for" amount, or change the status.'); return; }
+    if (c.status === 'Sold' && !c.saleDate) c.saleDate = today();
+    const i = S.cars.findIndex(x => x.id === c.id);
+    if (i >= 0) S.cars[i] = c; else S.cars.push(c);
+    save(); closeEdit(); renderCars();
+  });
+  $('#delCar').onclick = () => {
+    if (!confirm('Delete this car?')) return;
+    S.cars = S.cars.filter(x => x.id !== form.dataset.id); save(); closeEdit(); renderCars();
+  };
+  $('#dupCar').onclick = () => {
+    const c = readForm(); c.id = uid(); c.status = 'Watching';
+    ['lot','link','buyDate','hammer','salePrice','saleDate','listDate','asking'].forEach(f => c[f] = '');
+    c.updated = new Date().toISOString(); S.cars.push(c); save(); openEdit(c.id);
+  };
+
+  /* ---------- bid calculator ---------- */
+  let calcInit = false;
+  function initCalc(){
+    if (!calcInit) {
+      const st = S.settings;
+      $('#cProfit').value = st.targetProfit; $('#cComm').value = st.commPct; $('#cAdmin').value = st.adminFee;
+      $('#cPaper').value = st.paperwork; $('#cBuffer').value = st.buffer; $('#cRepairs').value = 5000; $('#cVatComm').checked = st.vatOnComm;
+      $('#calcForm').addEventListener('input', runCalc); $('#calcForm').addEventListener('change', runCalc);
+      calcInit = true;
+    }
+    runCalc();
+  }
+  function runCalc(){
+    const sale = num($('#cSale').value), profit = num($('#cProfit').value), commPct = num($('#cComm').value) / 100;
+    const admin = num($('#cAdmin').value), paper = num($('#cPaper').value), rep = num($('#cRepairs').value), buf = num($('#cBuffer').value);
+    const retail = num($('#cRetail').value);
+    const vc = $('#cVatComm').checked ? VAT : 0, vh = $('#cVatHammer').checked ? VAT : 0;
+    if (!sale) { $('#calcOut').innerHTML = '<p class="muted">Enter a realistic selling price to see your maximum bid.</p>'; return; }
+    // allIn = H + H*comm*(1+vc) + H*vh + admin*(1+vc) + paper + rep + buf ; want sale - allIn >= profit
+    const fixed = admin * (1 + vc) + paper + rep + buf;
+    const factor = 1 + commPct * (1 + vc) + vh;
+    const maxH = Math.max(0, (sale - profit - fixed) / factor);
+    const maxHNoBuf = Math.max(0, (sale - profit - fixed + buf) / factor);
+    const fees = maxH * commPct * (1 + vc) + maxH * vh + admin * (1 + vc);
+    const allIn = maxH + fees + paper + rep;
+    let pctNote = '';
+    if (retail) {
+      const p = (maxH + fees) / retail * 100;
+      pctNote = `<p class="note">At this bid you'd pay about <b>${p.toFixed(0)}%</b> of retail including fees. Under ~65% is a comfortable flip.</p>`;
+    }
+    $('#calcOut').innerHTML = `
+      <div class="stat" style="margin-bottom:10px"><div class="k">Maximum hammer bid</div><div class="big amt">${R(Math.floor(maxH / 500) * 500)}</div>
+        <div class="note">Rounded down to the nearest R500. Without the risk buffer it would be ${R(maxHNoBuf)}.</div></div>
+      <table>
+        <tr><td>Hammer price</td><td class="r amt">${R(maxH)}</td></tr>
+        <tr><td>Commission, admin${vc || vh ? ' &amp; VAT' : ''}</td><td class="r amt">${R(fees)}</td></tr>
+        <tr><td>Transfer, roadworthy, licence</td><td class="r amt">${R(paper)}</td></tr>
+        <tr><td>Repairs / valet / tyres</td><td class="r amt">${R(rep)}</td></tr>
+        <tr><td><b>All-in cost</b> (before buffer)</td><td class="r amt"><b>${R(allIn)}</b></td></tr>
+        <tr><td>Risk buffer kept aside</td><td class="r amt">${R(buf)}</td></tr>
+        <tr><td>Sell for</td><td class="r amt">${R(sale)}</td></tr>
+        <tr><td><b>Profit</b> if no surprises</td><td class="r amt pos"><b>${R(sale - allIn)}</b></td></tr>
+        <tr><td>Profit if the whole buffer gets used</td><td class="r amt">${R(sale - allIn - buf)}</td></tr>
+      </table>${pctNote}
+      ${maxH === 0 ? '<div class="badbox" style="margin-top:10px">Costs and target profit are more than the selling price — this car can\'t work as a flip.</div>' : ''}`;
+  }
+
+  /* ---------- settings / backup ---------- */
+  function renderSettings(){
+    const st = S.settings;
+    $('#sComm').value = st.commPct; $('#sAdmin').value = st.adminFee; $('#sPaper').value = st.paperwork;
+    $('#sProfit').value = st.targetProfit; $('#sBuffer').value = st.buffer; $('#sVatComm').checked = st.vatOnComm;
+    $('#savedMsg').textContent = '';
+  }
+  $('#saveSettings').onclick = () => {
+    S.settings = { commPct:num($('#sComm').value), adminFee:num($('#sAdmin').value), paperwork:num($('#sPaper').value),
+      targetProfit:num($('#sProfit').value), buffer:num($('#sBuffer').value), vatOnComm:$('#sVatComm').checked };
+    save(); calcInit = false; $('#savedMsg').textContent = 'Saved.';
+  };
+  function download(name, text, type){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $('#backup').onclick = () => download(`car-flips-backup-${today()}.json`, JSON.stringify(S, null, 2), 'application/json');
+  $('#restoreBtn').onclick = () => $('#restoreFile').click();
+  $('#restoreFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || !Array.isArray(d.cars)) throw new Error('Not a Car Flips backup');
+      if (!confirm(`Replace current data with ${d.cars.length} cars from this backup?`)) return;
+      S = { cars:d.cars, settings:{...DEFAULTS, ...(d.settings||{})} }; save(); alert('Restored.'); showTab('dash');
+    } catch(err) { alert('Could not restore: ' + err.message); }
+    e.target.value = '';
+  };
+  $('#exportCsv').onclick = () => {
+    const head = ['Year','Model','Km','Gearbox','Code','Purpose','Status','Auction','Lot','Source','Retail','Max bid','Buy date','Hammer','Buying fees','Other costs','All-in','Asking','Sale price','Sale date','Profit','ROI %','Days held','Notes'];
+    const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+    const rows = S.cars.map(c => { const k = calc(c);
+      return [c.year,c.model,c.km,c.gearbox,c.code,c.purpose,c.status,c.auction,c.lot,c.source,c.retail,c.maxBid,c.buyDate,k.hammer||'',k.buyFees.toFixed(0),k.costs.toFixed(0),k.allIn.toFixed(0),
+        c.asking,c.salePrice,c.saleDate,k.profit != null ? k.profit.toFixed(0) : '',k.roi != null ? k.roi.toFixed(1) : '',k.held ?? '',c.notes].map(q).join(','); });
+    download(`car-flips-${today()}.csv`, [head.join(','), ...rows].join('\n'), 'text/csv');
+  };
+  $('#wipe').onclick = () => { if (confirm('Delete ALL cars and settings? Download a backup first if unsure.')) { S = { cars:[], settings:{...DEFAULTS} }; save(); showTab('dash'); } };
+  $('#loadExample').onclick = () => {
+    const d = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0,10); };
+    S.cars.push(
+      { id:uid(), year:'2007', model:'Mini Cooper A/T', km:'155914', gearbox:'Automatic', code:'Code 2', purpose:'personal', status:'Watching',
+        auction:'GoBid', lot:'LXVMVWEJ', source:'Unknown', inspected:'no', retail:'83100', maxBid:'31000', commPct:10, adminFee:3000, vatOnComm:true,
+        costs:[], notes:'Example: blind buy, risky gearbox and timing chain. Max R31k (R35k if branch confirms it drives).', updated:new Date().toISOString() },
+      { id:uid(), year:'2016', model:'Toyota Etios 1.5 Xs (example)', km:'120000', gearbox:'Manual', code:'Code 2', purpose:'flip', status:'Sold',
+        auction:'Aucor', source:'Fleet', inspected:'viewed', retail:'110000', maxBid:'62000', buyDate:d(40), hammer:'60000', commPct:10, adminFee:3000, vatOnComm:true,
+        costs:[{type:'Transfer & registration',amount:'1800',note:''},{type:'Roadworthy',amount:'900',note:''},{type:'Service',amount:'2800',note:''},{type:'Valet / detailing',amount:'900',note:''}],
+        asking:'95000', listDate:d(30), salePrice:'92000', saleDate:d(12), notes:'Example: sold in 18 days via Facebook Marketplace.', updated:new Date().toISOString() }
+    );
+    save(); showTab('dash');
+  };
+
+  renderDash();
+})();
+</script>
+</body>
+</html>
